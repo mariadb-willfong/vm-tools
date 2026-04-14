@@ -1,0 +1,16 @@
+# AI Context for VM Project
+
+## Critical Facts
+- **VM Host:** `dell` (192.168.1.250)
+- **Primary Image:** `/opt/iso/Rocky-10-GenericCloud-Base.latest.x86_64.qcow2`
+- **Default User:** `wfong`
+- **Default Hardware:** 4GB RAM, 50GB Disk.
+- **Timezone:** `Asia/Ho_Chi_Minh`
+- **Networking:** Use the `default` libvirt NAT network. Hostname resolution is handled via `libvirt-nss` on the `dell` host.
+
+## Implementation Guidelines
+- **Prefer Cloud Images:** Use Cloud-Init and the `.qcow2` cloud image instead of ISOs and Kickstart.
+- **Bare Commands:** Use `ansible.builtin.command` for `virt-install`, `qemu-img`, and `cloud-localds`.
+- **Cloud-Init:** Utilize `genisoimage` on the host to generate a `cidata` seed ISO for injecting configuration (replaces `cloud-localds`).
+- **Storage:** Always copy the base image from `/opt/iso/` to `/var/lib/libvirt/images/` and use `qemu-img resize` to expand it to the target size before booting.
+- **Access:** Do not output IP addresses; refer to VMs by their `vm_name` assuming `libvirt-nss` is configured on the host.

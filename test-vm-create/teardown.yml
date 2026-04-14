@@ -1,0 +1,38 @@
+---
+- name: Teardown Test VM
+  hosts: vm_host
+  become: yes
+  vars:
+    vm_name: test-vm-01
+    vm_disk_path: "/var/lib/libvirt/images/{{ vm_name }}.qcow2"
+    cloud_init_dir: "/var/lib/libvirt/images/{{ vm_name }}-cloudinit"
+
+  tasks:
+    - name: Check if VM exists
+      ansible.builtin.command: "virsh dominfo {{ vm_name }}"
+      register: vm_exists
+      failed_when: false
+      changed_when: false
+
+    - name: Stop VM if running
+      ansible.builtin.command: "virsh destroy {{ vm_name }}"
+      when: vm_exists.rc == 0
+      failed_when: false
+
+    - name: Undefine VM
+      ansible.builtin.command: "virsh undefine {{ vm_name }} --nvram"
+      when: vm_exists.rc == 0
+
+    - name: Remove disk image
+      ansible.builtin.file:
+        path: "{{ vm_disk_path }}"
+        state: absent
+
+    - name: Remove Cloud-Init directory
+      ansible.builtin.file:
+        path: "{{ cloud_init_dir }}"
+        state: absent
+
+    - name: Summary
+      ansible.builtin.debug:
+        msg: "VM {{ vm_name }} and its resources have been removed."
