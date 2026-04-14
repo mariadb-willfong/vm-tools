@@ -1,0 +1,29 @@
+---
+- name: Teardown MariaDB Cluster
+  hosts: vm_host
+  become: yes
+  vars:
+    nodes:
+      - mariadb-node1
+      - mariadb-node2
+      - mariadb-node3
+      - maxscale-node
+
+  tasks:
+    - name: Destroy VMs
+      ansible.builtin.command: "virsh destroy {{ item }}"
+      loop: "{{ nodes }}"
+      failed_when: false
+      changed_when: false
+
+    - name: Undefine VMs
+      ansible.builtin.command: "virsh undefine {{ item }} --remove-all-storage"
+      loop: "{{ nodes }}"
+      failed_when: false
+      changed_when: false
+
+    - name: Remove Cloud-Init directories
+      ansible.builtin.file:
+        path: "/var/lib/libvirt/images/{{ item }}-cloudinit"
+        state: absent
+      loop: "{{ nodes }}"

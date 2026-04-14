@@ -64,6 +64,19 @@ make mariadb-11.4
 make mariadb-11.8
 ```
 
+### MariaDB MaxScale Cluster
+A specialized playbook directory `mariadb-maxscale-cluster` is available for setting up a high-availability environment:
+- **Primary/Replica:** Two nodes in a failover target configuration.
+- **MaxScale:** A proxy with a readwrite split listener and auto-failover monitor.
+- **Downstream Replica:** A third MariaDB node that replicates from MaxScale's readwrite port.
+
+Deploy it from the `mariadb-maxscale-cluster` directory:
+```bash
+cd mariadb-maxscale-cluster
+make provision
+make configure
+```
+
 To remove all MariaDB Enterprise VMs:
 ```bash
 make mariadb-teardown-all

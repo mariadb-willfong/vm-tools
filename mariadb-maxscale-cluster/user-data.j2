@@ -1,0 +1,22 @@
+#cloud-config
+hostname: {{ vm_name }}
+timezone: Asia/Ho_Chi_Minh
+
+users:
+  - name: wfong
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    groups: wheel
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - {{ ssh_public_key }}
+
+ssh_pwauth: false
+disable_root: true
+
+growpart:
+  mode: auto
+  devices: ['/']
+
+runcmd:
+  - [ systemctl, enable, --now, qemu-guest-agent ]
+  - [ dnf, install, -y, curl, python3 ]

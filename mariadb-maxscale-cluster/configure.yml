@@ -1,0 +1,127 @@
+---
+- name: Configure MariaDB MaxScale Cluster
+  hosts: cluster
+  become: yes
+  vars:
+    mariadb_version: "11.8"
+    mariadb_token: "{{ mariadb_token | default('') }}"
+    repl_user: repl
+    repl_password: repl_password
+    maxscale_user: maxscale_user
+    maxscale_password: maxscale_password
+
+  tasks:
+    - name: Validate MariaDB Token
+      ansible.builtin.fail:
+        msg: "mariadb_token is required."
+      when: mariadb_token == ""
+
+    - name: Setup MariaDB Enterprise Repository
+      block:
+        - name: Download repo setup script
+          ansible.builtin.get_url:
+            url: https://dlm.mariadb.com/enterprise-release-helpers/mariadb_es_repo_setup
+            dest: /tmp/mariadb_es_repo_setup
+            mode: '0755'
+        - name: Run repo setup script
+          ansible.builtin.command: >
+            /tmp/mariadb_es_repo_setup --token="{{ mariadb_token }}"
+            --mariadb-server-version="{{ mariadb_version }}" --apply
+          register: repo_setup
+          changed_when: "'Repository has been set up' in repo_setup.stdout"
+
+    - name: Install MariaDB Server on DB nodes
+      ansible.builtin.dnf:
+        name: 
+          - MariaDB-server
+          - MariaDB-client
+          - MariaDB-backup
+          - python3-PyMySQL
+        state: present
+      when: inventory_hostname in groups['mariadb']
+
+    - name: Install MaxScale on MaxScale node
+      ansible.builtin.dnf:
+        name: maxscale
+        state: present
+      when: inventory_hostname in groups['maxscale']
+
+    - name: Configure MariaDB
+      ansible.builtin.template:
+        src: my.cnf.j2
+        dest: /etc/my.cnf.d/server.cnf
+      when: inventory_hostname in groups['mariadb']
+      notify: Restart MariaDB
+
+    - name: Start MariaDB
+      ansible.builtin.systemd:
+        name: mariadb
+        state: started
+        enabled: yes
+      when: inventory_hostname in groups['mariadb']
+
+  handlers:
+    - name: Restart MariaDB
+      ansible.builtin.systemd:
+        name: mariadb
+        state: restarted
+
+- name: Setup Replication Users on Primary
+  hosts: mariadb_primary
+  become: yes
+  tasks:
+    - name: Create replication and MaxScale users
+      ansible.builtin.shell: |
+        mariadb -e "CREATE USER IF NOT EXISTS '{{ repl_user }}'@'%' IDENTIFIED BY '{{ repl_password }}';"
+        mariadb -e "GRANT REPLICATION SLAVE ON *.* TO '{{ repl_user }}'@'%';"
+        mariadb -e "CREATE USER IF NOT EXISTS '{{ maxscale_user }}'@'%' IDENTIFIED BY '{{ maxscale_password }}';"
+        mariadb -e "GRANT REPLICATION SLAVE, REPLICATION CLIENT, SLAVE MONITOR ON *.* TO '{{ maxscale_user }}'@'%';"
+        mariadb -e "FLUSH PRIVILEGES;"
+      register: user_creation
+      changed_when: user_creation.rc == 0
+
+- name: Configure Primary/Replica Replication
+  hosts: mariadb_replica
+  become: yes
+  tasks:
+    - name: Configure replication from primary
+      ansible.builtin.shell: |
+        mariadb -e "STOP SLAVE;"
+        mariadb -e "CHANGE MASTER TO MASTER_HOST='mariadb-node1', MASTER_USER='{{ repl_user }}', MASTER_PASSWORD='{{ repl_password }}', MASTER_USE_GTID=current_pos;"
+        mariadb -e "START SLAVE;"
+      register: repl_setup
+      changed_when: repl_setup.rc == 0
+
+- name: Configure MaxScale
+  hosts: maxscale
+  become: yes
+  tasks:
+    - name: Template MaxScale configuration
+      ansible.builtin.template:
+        src: maxscale.cnf.j2
+        dest: /etc/maxscale.cnf
+      notify: Restart MaxScale
+
+    - name: Start MaxScale
+      ansible.builtin.systemd:
+        name: maxscale
+        state: started
+        enabled: yes
+
+  handlers:
+    - name: Restart MaxScale
+      ansible.builtin.systemd:
+        name: maxscale
+        state: restarted
+
+- name: Configure Downstream Replica via MaxScale
+  hosts: mariadb_downstream
+  become: yes
+  tasks:
+    - name: Configure replication from MaxScale Read-Write Split port
+      ansible.builtin.shell: |
+        mariadb -e "STOP SLAVE;"
+        mariadb -e "CHANGE MASTER TO MASTER_HOST='maxscale-node', MASTER_PORT=4006, MASTER_USER='{{ repl_user }}', MASTER_PASSWORD='{{ repl_password }}', MASTER_USE_GTID=current_pos;"
+        mariadb -e "START SLAVE;"
+      register: downstream_setup
+      changed_when: downstream_setup.rc == 0

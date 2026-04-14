@@ -20,3 +20,13 @@ mariadb-11.8:
 
 mariadb-teardown-all:
 	$(MAKE) -C mariadb-enterprise teardown-all
+
+# MariaDB MaxScale Cluster
+cluster-provision:
+	$(MAKE) -C mariadb-maxscale-cluster provision
+
+cluster-configure:
+	$(MAKE) -C mariadb-maxscale-cluster configure
+
+cluster-teardown:
+	$(MAKE) -C mariadb-maxscale-cluster teardown

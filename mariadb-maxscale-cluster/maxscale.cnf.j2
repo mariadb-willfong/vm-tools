@@ -1,0 +1,41 @@
+[maxscale]
+threads=auto
+
+# Servers
+[server1]
+type=server
+address=mariadb-node1
+port=3306
+protocol=MariaDBBackend
+
+[server2]
+type=server
+address=mariadb-node2
+port=3306
+protocol=MariaDBBackend
+
+# Monitor
+[mariadbmon]
+type=monitor
+module=mariadbmon
+servers=server1,server2
+user={{ maxscale_user }}
+password={{ maxscale_password }}
+auto_failover=true
+auto_rejoin=true
+monitor_interval=2000ms
+
+# Service
+[readwritesplit]
+type=service
+router=readwritesplit
+servers=server1,server2
+user={{ maxscale_user }}
+password={{ maxscale_password }}
+
+# Listener
+[rw-listener]
+type=listener
+service=readwritesplit
+protocol=MariaDBClient
+port=4006

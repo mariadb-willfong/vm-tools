@@ -1,0 +1,14 @@
+[mariadb]
+bind-address = 0.0.0.0
+default-storage-engine = InnoDB
+binlog_format = ROW
+log-bin = mysql-bin
+gtid_domain_id = 1
+server-id = {{ groups['mariadb'].index(inventory_hostname) + 1 }}
+log-slave-updates = 1
+
+# Performance settings
+innodb_buffer_pool_size = 1G
+innodb_log_file_size = 256M
+innodb_flush_log_at_trx_commit = 1
+innodb_file_per_table = 1
