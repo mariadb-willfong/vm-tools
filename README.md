@@ -33,6 +33,16 @@ ansible-playbook -i test-vm-create/inventory.ini test-vm-create/provision.yml
 ```
 *Note: This process is extremely fast (approx. 30 seconds).*
 
+### List VMs
+You can list the virtual machines on the `dell` host using the provided Makefile:
+```bash
+# List all VMs (running and stopped)
+make list
+
+# List only running VMs
+make list-running
+```
+
 ### Teardown/Clean up
 To remove the test VM and its virtual disk:
 ```bash
