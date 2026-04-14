@@ -17,19 +17,19 @@ check-token:
 10.6: check-token
 	ansible-playbook -i inventory.ini provision.yml \
 		-e vm_name=mariadb-es-10-6 \
-		-e mariadb_version=10.6.25-21 \
+		-e mariadb_version=10.6 \
 		-e mariadb_token=$(TOKEN)
 
 11.4: check-token
 	ansible-playbook -i inventory.ini provision.yml \
 		-e vm_name=mariadb-es-11-4 \
-		-e mariadb_version=11.4.10-7 \
+		-e mariadb_version=11.4 \
 		-e mariadb_token=$(TOKEN)
 
 11.8: check-token
 	ansible-playbook -i inventory.ini provision.yml \
 		-e vm_name=mariadb-es-11-8 \
-		-e mariadb_version=11.8.6-3 \
+		-e mariadb_version=11.8 \
 		-e mariadb_token=$(TOKEN)
 
 all: 10.6 11.4 11.8
