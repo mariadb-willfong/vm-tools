@@ -1,0 +1,27 @@
+#cloud-config
+hostname: {{ vm_name }}
+timezone: Asia/Ho_Chi_Minh
+
+users:
+  - name: wfong
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    groups: wheel
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - {{ ssh_public_key }}
+
+ssh_pwauth: false
+disable_root: true
+
+growpart:
+  mode: auto
+  devices: ['/']
+
+runcmd:
+  - [ systemctl, enable, --now, qemu-guest-agent ]
+  - [ dnf, install, -y, curl ]
+  - curl -LsSO https://dlm.mariadb.com/enterprise-release-helpers/mariadb_es_repo_setup
+  - chmod +x mariadb_es_repo_setup
+  - ./mariadb_es_repo_setup --token="{{ mariadb_token }}" --mariadb-server-version="{{ mariadb_version }}" --apply
+  - dnf install -y MariaDB-server MariaDB-client MariaDB-backup
+  - systemctl enable --now mariadb

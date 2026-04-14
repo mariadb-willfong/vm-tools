@@ -48,3 +48,30 @@ To remove the test VM and its virtual disk:
 ```bash
 ansible-playbook -i test-vm-create/inventory.ini test-vm-create/teardown.yml
 ```
+
+## MariaDB Enterprise Provisioning
+This project supports provisioning MariaDB Enterprise Server on Rocky Linux 10 VMs.
+
+### Setup
+1. Create a `.mariadb_token` file in the project root containing your MariaDB Customer Download Token.
+2. Ensure you have the SSH key `~/.ssh/mariadb_ed25519.pub` available.
+
+### Usage
+Provision specific versions from the root directory:
+```bash
+make mariadb-10.6
+make mariadb-11.4
+make mariadb-11.8
+```
+
+To remove all MariaDB Enterprise VMs:
+```bash
+make mariadb-teardown-all
+```
+
+### Troubleshooting
+You can monitor the installation progress (including repository setup and package installation) by checking the Cloud-Init log on the VM:
+```bash
+# On the VM
+sudo tail -f /var/log/cloud-init-output.log
+```

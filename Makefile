@@ -7,3 +7,16 @@ list:
 # List only currently running VMs on the host
 list-running:
 	ssh dell sudo virsh list --state-running
+
+# MariaDB Enterprise Provisioning
+mariadb-10.6:
+	$(MAKE) -C mariadb-enterprise 10.6
+
+mariadb-11.4:
+	$(MAKE) -C mariadb-enterprise 11.4
+
+mariadb-11.8:
+	$(MAKE) -C mariadb-enterprise 11.8
+
+mariadb-teardown-all:
+	$(MAKE) -C mariadb-enterprise teardown-all
