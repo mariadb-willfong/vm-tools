@@ -1,0 +1,55 @@
+---
+- name: Reproduce MDEV-35511
+  hosts: galera
+  become: yes
+  tasks:
+    - name: Execute DDL and DML on Node 1
+      ansible.builtin.shell: |
+        mariadb -e "CREATE DATABASE IF NOT EXISTS DB_Staging;"
+        mariadb -e "USE DB_Staging; CREATE TABLE IF NOT EXISTS AD_Users (id INT);"
+        mariadb -e "USE DB_Staging; INSERT INTO AD_Users VALUES (1);"
+        mariadb -e "USE DB_Staging; DROP TABLE AD_Users;"
+        mariadb -e "DROP DATABASE DB_Staging;"
+      when: inventory_hostname == 'galera-node1'
+
+    - name: Wait for replication and log flush
+      ansible.builtin.pause:
+        seconds: 5
+
+    - name: Inspect Audit Log on Node 1
+      ansible.builtin.shell: tail -n 20 /var/lib/mysql/server_audit.log
+      register: audit_log_node1
+      when: inventory_hostname == 'galera-node1'
+
+    - name: Display Audit Log from Node 1
+      ansible.builtin.debug:
+        msg: "{{ audit_log_node1.stdout_lines }}"
+      when: inventory_hostname == 'galera-node1'
+
+    - name: Inspect Audit Log on Node 2 (Replica)
+      ansible.builtin.shell: tail -n 20 /var/lib/mysql/server_audit.log
+      register: audit_log_node2
+      when: inventory_hostname == 'galera-node2'
+
+    - name: Display Audit Log from Node 2
+      ansible.builtin.debug:
+        msg: "{{ audit_log_node2.stdout_lines }}"
+      when: inventory_hostname == 'galera-node2'
+
+    - name: Verify Bug/Fix on Node 2
+      ansible.builtin.set_fact:
+        bug_present: "{{ audit_log_node2.stdout is search('node2,,,') }}"
+        fix_present: "{{ audit_log_node2.stdout is search('node2,<wsrep_applier>') }}"
+      when: inventory_hostname == 'galera-node2'
+
+    - name: Report Results
+      ansible.builtin.debug:
+        msg: >-
+          {% if bug_present %}
+          BUG DETECTED: Empty user field found in Node 2 audit log.
+          {% elif fix_present %}
+          FIX VERIFIED: <wsrep_applier> found in Node 2 audit log.
+          {% else %}
+          Inconclusive results. Please check logs manually.
+          {% endif %}
+      when: inventory_hostname == 'galera-node2'

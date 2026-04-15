@@ -1,0 +1,23 @@
+[mariadb]
+log_error=/var/log/mariadb/mariadb.log
+wsrep_on=ON
+wsrep_provider=/usr/lib64/libgalera_smm.so
+wsrep_cluster_name="galera_cluster"
+wsrep_cluster_address="gcomm://galera-node1,galera-node2,galera-node3"
+wsrep_node_address="{{ inventory_hostname }}"
+wsrep_node_name="{{ inventory_hostname }}"
+wsrep_sst_method=mariabackup
+wsrep_sst_auth="{{ sst_user }}:{{ sst_password }}"
+
+binlog_format=row
+default_storage_engine=InnoDB
+innodb_autoinc_lock_mode=2
+bind-address=0.0.0.0
+
+# Audit Plugin Configuration for MDEV-35511
+# Note: MariaDB Enterprise loads server_audit2 by default in mariadb-enterprise.cnf
+# We override the settings here in zz-galera.cnf.
+# In Enterprise Audit v2, events are configured via system tables, not cnf files.
+server_audit_logging = ON
+server_audit_file_path = server_audit.log
+

@@ -1,0 +1,68 @@
+---
+- name: Set facts for {{ vm_name }}
+  ansible.builtin.set_fact:
+    vm_disk_path: "/var/lib/libvirt/images/{{ vm_name }}.qcow2"
+    cloud_init_dir: "/var/lib/libvirt/images/{{ vm_name }}-cloudinit"
+    seed_iso: "/var/lib/libvirt/images/{{ vm_name }}-cloudinit/seed.iso"
+
+- name: Check if VM {{ vm_name }} already exists
+  ansible.builtin.command: "virsh dominfo {{ vm_name }}"
+  register: vm_exists
+  failed_when: false
+  changed_when: false
+
+- name: Provision tasks for {{ vm_name }}
+  when: vm_exists.rc != 0
+  block:
+    - name: Create Cloud-Init directory
+      ansible.builtin.file:
+        path: "{{ cloud_init_dir }}"
+        state: directory
+        mode: '0755'
+
+    - name: Template user-data
+      ansible.builtin.template:
+        src: user-data.j2
+        dest: "{{ cloud_init_dir }}/user-data"
+        mode: '0644'
+
+    - name: Create empty meta-data
+      ansible.builtin.copy:
+        content: "instance-id: {{ vm_name }}\nlocal-hostname: {{ vm_name }}"
+        dest: "{{ cloud_init_dir }}/meta-data"
+        mode: '0644'
+
+    - name: Generate seed ISO using genisoimage
+      ansible.builtin.command: >
+        genisoimage -output {{ seed_iso }} -volid cidata -joliet -rock
+        {{ cloud_init_dir }}/user-data {{ cloud_init_dir }}/meta-data
+      args:
+        creates: "{{ seed_iso }}"
+
+    - name: Copy base image to libvirt images directory
+      ansible.builtin.copy:
+        src: "{{ base_image }}"
+        dest: "{{ vm_disk_path }}"
+        remote_src: yes
+        force: no
+        mode: '0644'
+
+    - name: Resize disk image to {{ vm_disk_size }}
+      ansible.builtin.command: "qemu-img resize {{ vm_disk_path }} {{ vm_disk_size }}"
+
+    - name: Provision VM using virt-install (Cloud-Init)
+      ansible.builtin.command: >
+        virt-install
+        --name {{ vm_name }}
+        --memory {{ vm_memory }}
+        --vcpus {{ vm_vcpus }}
+        --disk path={{ vm_disk_path }},device=disk,bus=virtio
+        --disk path={{ seed_iso }},device=cdrom
+        --import
+        --os-variant rocky10
+        --network default,model=virtio
+        --graphics vnc,listen=0.0.0.0
+        --noautoconsole
+        --wait 0
+      args:
+        creates: "/etc/libvirt/qemu/{{ vm_name }}.xml"
