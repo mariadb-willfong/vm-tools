@@ -1,0 +1,14 @@
+[mariadb]
+wsrep_on=ON
+wsrep_provider=/usr/lib64/libgalera_smm.so
+wsrep_cluster_name="galera_cluster"
+wsrep_cluster_address="gcomm://galera-node1,galera-node2,galera-node3"
+wsrep_node_address="{{ inventory_hostname }}"
+wsrep_node_name="{{ inventory_hostname }}"
+wsrep_sst_method=mariabackup
+wsrep_sst_auth="{{ sst_user }}:{{ sst_password }}"
+
+binlog_format=row
+default_storage_engine=InnoDB
+innodb_autoinc_lock_mode=2
+bind-address=0.0.0.0

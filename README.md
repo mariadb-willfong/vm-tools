@@ -11,6 +11,24 @@ This project contains Ansible playbooks to provision virtual machines on a Rocky
 - **Default Specs:** 4GB RAM, 2 vCPUs, 50GB Disk
 - **Default User:** `wfong`
 
+## Remote Access & Jumphost
+Since VMs are provisioned on the `dell` host's NAT network, they are not directly reachable from your local machine. You must use `dell` as a jumphost.
+
+The cluster inventories already include the necessary `ansible_ssh_common_args`:
+```ini
+ansible_ssh_common_args='-o ProxyCommand="ssh -W %h:%p wfong@dell" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
+```
+
+For direct SSH access from your terminal, you can add a similar configuration to your `~/.ssh/config`:
+```ssh
+Host galera-node* mariadb-node* maxscale-node
+    ProxyJump wfong@dell
+    User wfong
+    IdentityFile ~/.ssh/mariadb_ed25519
+    StrictHostKeyChecking no
+    UserKnownHostsFile /dev/null
+```
+
 ## Image Resources
 Existing images are located on the host `dell` at `/opt/iso/`:
 - **Cloud Image (Required):** `Rocky-10-GenericCloud-Base.latest.x86_64.qcow2`

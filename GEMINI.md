@@ -19,4 +19,4 @@
 ## Connection & Privilege Escalation
 - **Remote Host Targeting:** The `vm_host` (`dell`) is a remote server. Playbooks must connect via SSH using `ansible_user=wfong`. Never use `ansible_connection=local` for `dell` unless specifically instructed.
 - **Sudo Requirements:** Assume the `wfong` user on the `dell` host has passwordless sudo configured (`NOPASSWD`). It is not necessary to pass `-K` or provide a password for `become`.
-- **VM Access:** Once VMs are provisioned, they are accessed via `wfong` using the SSH key at `~/.ssh/mariadb_ed25519.pub`.
+- **VM Access:** Once VMs are provisioned, they are accessed via `wfong` using the SSH key at `~/.ssh/mariadb_ed25519.pub`. Since VMs reside on a NAT network on the `dell` host, external access requires using `dell` as a jump host (e.g., via `ProxyCommand`).

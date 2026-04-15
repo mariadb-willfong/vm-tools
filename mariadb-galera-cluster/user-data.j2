@@ -1,0 +1,19 @@
+#cloud-config
+users:
+  - name: wfong
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - {{ ssh_public_key }}
+
+ssh_pwauth: false
+disable_root: true
+chpasswd:
+  list: |
+    wfong:{{ 'wfong' | password_hash('sha512') }}
+  expire: false
+
+# Standard Rocky Cloud Image setup
+runcmd:
+  - [ systemctl, stop, firewalld ]
+  - [ systemctl, disable, firewalld ]
