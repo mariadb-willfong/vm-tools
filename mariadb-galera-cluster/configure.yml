@@ -44,6 +44,14 @@
           - python3-PyMySQL
         state: present
 
+    - name: Ensure MariaDB log directory exists
+      ansible.builtin.file:
+        path: /var/log/mariadb
+        state: directory
+        owner: mysql
+        group: mysql
+        mode: '0750'
+
     - name: Configure Galera
       ansible.builtin.template:
         src: galera.cnf.j2

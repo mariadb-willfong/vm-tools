@@ -15,6 +15,7 @@
 - **Cloud-Init:** Utilize `genisoimage` on the host to generate a `cidata` seed ISO for injecting configuration (replaces `cloud-localds`).
 - **Storage:** Always copy the base image from `/opt/iso/` to `/var/lib/libvirt/images/` and use `qemu-img resize` to expand it to the target size before booting.
 - **Access:** Do not output IP addresses; refer to VMs by their `vm_name` assuming `libvirt-nss` is configured on the host.
+- **Logging:** All MariaDB instances MUST have the error log enabled and configured to `/var/log/mariadb/mariadb.log`. Ensure the directory exists and has correct permissions.
 
 ## Connection & Privilege Escalation
 - **Remote Host Targeting:** The `vm_host` (`dell`) is a remote server. Playbooks must connect via SSH using `ansible_user=wfong`. Never use `ansible_connection=local` for `dell` unless specifically instructed.

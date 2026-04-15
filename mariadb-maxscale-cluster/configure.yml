@@ -43,6 +43,15 @@
         state: present
       when: inventory_hostname in groups['mariadb']
 
+    - name: Ensure MariaDB log directory exists
+      ansible.builtin.file:
+        path: /var/log/mariadb
+        state: directory
+        owner: mysql
+        group: mysql
+        mode: '0750'
+      when: inventory_hostname in groups['mariadb']
+
     - name: Install MaxScale on MaxScale node
       ansible.builtin.dnf:
         name: maxscale

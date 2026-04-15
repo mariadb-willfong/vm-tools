@@ -3,6 +3,7 @@ bind-address = 0.0.0.0
 default-storage-engine = InnoDB
 binlog_format = ROW
 log-bin = mysql-bin
+log_error = /var/log/mariadb/mariadb.log
 gtid_domain_id = 1
 server-id = {{ groups['mariadb'].index(inventory_hostname) + 1 }}
 log-slave-updates = 1
