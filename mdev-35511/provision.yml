@@ -13,7 +13,6 @@
     nodes:
       - galera-node1
       - galera-node2
-      - galera-node3
 
   tasks:
     - name: Validate MariaDB Token

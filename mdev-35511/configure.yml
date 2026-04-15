@@ -3,7 +3,7 @@
   hosts: galera
   become: yes
   vars:
-    mariadb_version: "11.8"
+    mariadb_version: "11.4"
     mariadb_token: "{{ mariadb_token | default('') }}"
     sst_user: sstuser
     sst_password: SST_password_123!
