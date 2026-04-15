@@ -40,11 +40,11 @@
       loop_control:
         loop_var: vm_name
 
-    - name: Wait for SSH to be available
-      ansible.builtin.wait_for:
-        host: "{{ item }}"
-        port: 22
+- name: Wait for SSH to become available on all cluster nodes
+  hosts: cluster
+  gather_facts: no
+  tasks:
+    - name: Wait for SSH connection
+      ansible.builtin.wait_for_connection:
         timeout: 300
-      loop: "{{ nodes }}"
-      delegate_to: "{{ inventory_hostname }}"
 

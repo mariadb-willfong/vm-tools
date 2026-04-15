@@ -4,6 +4,7 @@
   become: yes
   vars:
     mariadb_version: "11.8"
+    maxscale_version: "latest" # Changed to latest
     mariadb_token: "{{ mariadb_token | default('') }}"
     repl_user: repl
     repl_password: repl_password
@@ -26,7 +27,9 @@
         - name: Run repo setup script
           ansible.builtin.command: >
             /tmp/mariadb_es_repo_setup --token="{{ mariadb_token }}"
-            --mariadb-server-version="{{ mariadb_version }}" --apply
+            --mariadb-server-version="{{ mariadb_version }}"
+            --mariadb-maxscale-version="{{ maxscale_version }}"
+            --apply
           register: repo_setup
           changed_when: "'Repository has been set up' in repo_setup.stdout"
 
@@ -69,6 +72,11 @@
 - name: Setup Replication Users on Primary
   hosts: mariadb_primary
   become: yes
+  vars:
+    repl_user: repl
+    repl_password: repl_password
+    maxscale_user: maxscale_user
+    maxscale_password: maxscale_password
   tasks:
     - name: Create replication and MaxScale users
       ansible.builtin.shell: |
@@ -83,6 +91,9 @@
 - name: Configure Primary/Replica Replication
   hosts: mariadb_replica
   become: yes
+  vars:
+    repl_user: repl
+    repl_password: repl_password
   tasks:
     - name: Configure replication from primary
       ansible.builtin.shell: |
@@ -117,6 +128,9 @@
 - name: Configure Downstream Replica via MaxScale
   hosts: mariadb_downstream
   become: yes
+  vars:
+    repl_user: repl
+    repl_password: repl_password
   tasks:
     - name: Configure replication from MaxScale Read-Write Split port
       ansible.builtin.shell: |
